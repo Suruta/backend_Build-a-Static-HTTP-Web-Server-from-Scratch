@@ -26,6 +26,26 @@ function getMimeType(filePath) {
 	return mimeTypes[ext] || 'application/octet-stream';
 }
 
+function send404(socket) {
+	const body = `
+		<html>
+			<body>
+				<h1>404 Not Found</h1>
+			</body>
+		</html>
+	`;
+	// console.log('HTTP/1.1 404 Not Found\r\n');
+	// console.log('Content-Type: text /html\r\n');
+	// console.log(`Content-Length: ${Buffer.byteLength(body)}\r\n`);
+
+	socket.write('HTTP/1.1 404 Not Found\r\n');
+	socket.write('Content-Type: text /html\r\n');
+	socket.write(`Content-Length: ${Buffer.byteLength(body)}\r\n`);
+	socket.write('\r\n');
+	socket.write(body);
+	socket.end();
+}
+
 const server = net.createServer((socket) => {
 	console.log('Client connected');
 
@@ -60,25 +80,13 @@ const server = net.createServer((socket) => {
 
 		// const fullPath = path.resolve(DOC_ROOT, reqPath);
 		// if (!fullPath.startsWith(path.resolve(DOC_ROOT))) {
-		// 	return send404(socket);
+		// 	send404(socket);
+		// 	return;
 		// }
 
 		fs.readFile(resolvedPath, (err, data) => {
 			if (err) {
-				const body = `
-					<html>
-						<body>
-							<h1>404 Not Found</h1>
-						</body>
-					</html>
-				`;
-				socket.write('HTTP/1.1 404 Not Found\r\n');
-				socket.write('Content-Type: text /html\r\n');
-				socket.write(`Content-Length: ${Buffer.byteLength(body)}\r\n`);
-				socket.write('\r\n');
-				socket.write(body);
-				socket.end();
-
+				send404(socket);
 				return;
 			}
 			const contentType = getMimeType(filePath);
